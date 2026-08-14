@@ -163,6 +163,10 @@ Date: ${t.closure?.closureDate || 'N/A'}
     URL.revokeObjectURL(url);
   };
 
+  // Status index for logic
+  const stagesList = [STAGES.RAISED, STAGES.VALIDATED, STAGES.ALLOCATED, STAGES.ASSESSED, STAGES.RECOMMENDED, STAGES.APPROVED, STAGES.EXECUTED, STAGES.CLOSED];
+  const currStageIdx = stagesList.indexOf(t.status);
+
   return (
     <div>
       <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '1rem' }}>
@@ -172,6 +176,29 @@ Date: ${t.closure?.closureDate || 'N/A'}
         {t.status === STAGES.CLOSED && (
           <button className="btn btn-primary" onClick={downloadReceipt}>Download Summary Receipt</button>
         )}
+      </div>
+
+      {/* PROGRESS STEPPER */}
+      <div className="card no-print" style={{ padding: '1rem', display: 'flex', justifyContent: 'space-between', overflowX: 'auto' }}>
+        {stagesList.map((stage, idx) => {
+          const isCompleted = currStageIdx > idx;
+          const isActive = currStageIdx === idx;
+          return (
+            <div key={stage} style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', minWidth: '80px', opacity: (isCompleted || isActive) ? 1 : 0.4 }}>
+              <div style={{ 
+                width: '24px', height: '24px', borderRadius: '12px', 
+                backgroundColor: isActive ? 'var(--primary-color)' : isCompleted ? 'var(--secondary-color)' : 'var(--border-color)',
+                color: 'white', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '12px', fontWeight: 'bold',
+                marginBottom: '0.25rem'
+              }}>
+                {isCompleted ? '✓' : (idx + 1)}
+              </div>
+              <div style={{ fontSize: '10px', textAlign: 'center', fontWeight: isActive ? 700 : 500, color: isActive ? 'var(--primary-color)' : 'var(--text-secondary)' }}>
+                {stage}
+              </div>
+            </div>
+          );
+        })}
       </div>
 
       <div ref={receiptRef}>

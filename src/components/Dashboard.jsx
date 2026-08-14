@@ -6,23 +6,46 @@ import TicketForm from './TicketForm';
 const Dashboard = () => {
   const { tickets, currentRole, selectedTicket, setSelectedTicket } = useContext(TicketContext);
   const [isCreating, setIsCreating] = useState(false);
+  const [searchTerm, setSearchTerm] = useState('');
+  const [statusFilter, setStatusFilter] = useState('ALL');
 
   // Filter tickets based on role (simple logic for now to show relevant tickets)
   const getVisibleTickets = () => {
+    let filtered = tickets;
     switch (currentRole) {
       case ROLES.CUSTOMER:
-        return tickets; // Sees all their own tickets (assuming they created them)
+        filtered = tickets;
+        break;
       case ROLES.OPS:
-        return tickets.filter(t => [STAGES.RAISED, STAGES.VALIDATED, STAGES.ALLOCATED].includes(t.status) || true); // Sees all
+        filtered = tickets; // Sees all
+        break;
       case ROLES.ENGINEER:
-        return tickets.filter(t => [STAGES.ALLOCATED, STAGES.ASSESSED, STAGES.RECOMMENDED].includes(t.status));
+        filtered = tickets.filter(t => [STAGES.ALLOCATED, STAGES.ASSESSED, STAGES.RECOMMENDED].includes(t.status));
+        break;
       case ROLES.CUSTODIAN:
-        return tickets.filter(t => [STAGES.RECOMMENDED, STAGES.APPROVED].includes(t.status));
+        filtered = tickets.filter(t => [STAGES.RECOMMENDED, STAGES.APPROVED].includes(t.status));
+        break;
       case ROLES.TECHNICIAN:
-        return tickets.filter(t => [STAGES.APPROVED, STAGES.EXECUTED].includes(t.status));
-      default:
-        return tickets;
+        filtered = tickets.filter(t => [STAGES.APPROVED, STAGES.EXECUTED].includes(t.status));
+        break;
     }
+
+    if (statusFilter === 'OPEN') {
+      filtered = filtered.filter(t => t.status !== STAGES.CLOSED);
+    } else if (statusFilter === 'CLOSED') {
+      filtered = filtered.filter(t => t.status === STAGES.CLOSED);
+    }
+
+    if (searchTerm) {
+      const term = searchTerm.toLowerCase();
+      filtered = filtered.filter(t => 
+        t.id.toLowerCase().includes(term) || 
+        t.siteAddress?.toLowerCase().includes(term) ||
+        t.defectCategory?.toLowerCase().includes(term)
+      );
+    }
+
+    return filtered;
   };
 
   const visibleTickets = getVisibleTickets();
@@ -33,6 +56,12 @@ const Dashboard = () => {
     if ([STAGES.ASSESSED, STAGES.RECOMMENDED, STAGES.APPROVED].includes(status)) return 'badge-blue';
     if (status === STAGES.EXECUTED) return 'badge-green';
     return 'badge-gray';
+  };
+
+  const kpis = {
+    total: visibleTickets.length,
+    pending: visibleTickets.filter(t => t.status !== STAGES.CLOSED).length,
+    closed: visibleTickets.filter(t => t.status === STAGES.CLOSED).length
   };
 
   if (isCreating) {
@@ -54,7 +83,43 @@ const Dashboard = () => {
         )}
       </div>
 
+      <div className="grid-2" style={{ gridTemplateColumns: 'repeat(3, 1fr)', marginBottom: '1.5rem' }}>
+        <div className="card" style={{ marginBottom: 0, padding: '1rem', borderTop: '3px solid var(--secondary-color)' }}>
+          <div style={{ fontSize: '11px', textTransform: 'uppercase', color: 'var(--text-secondary)', fontWeight: 700 }}>Total Tickets</div>
+          <div style={{ fontSize: '24px', fontWeight: 700, color: 'var(--text-primary)' }}>{kpis.total}</div>
+        </div>
+        <div className="card" style={{ marginBottom: 0, padding: '1rem', borderTop: '3px solid var(--primary-color)' }}>
+          <div style={{ fontSize: '11px', textTransform: 'uppercase', color: 'var(--text-secondary)', fontWeight: 700 }}>Pending Action</div>
+          <div style={{ fontSize: '24px', fontWeight: 700, color: 'var(--primary-color)' }}>{kpis.pending}</div>
+        </div>
+        <div className="card" style={{ marginBottom: 0, padding: '1rem', borderTop: '3px solid var(--text-secondary)' }}>
+          <div style={{ fontSize: '11px', textTransform: 'uppercase', color: 'var(--text-secondary)', fontWeight: 700 }}>Closed Tickets</div>
+          <div style={{ fontSize: '24px', fontWeight: 700, color: 'var(--text-secondary)' }}>{kpis.closed}</div>
+        </div>
+      </div>
+
       <div className="card">
+        <div style={{ display: 'flex', gap: '1rem', marginBottom: '1rem' }}>
+          <input 
+            type="text" 
+            className="form-control" 
+            placeholder="Search by ID, Address, or Category..." 
+            value={searchTerm}
+            onChange={e => setSearchTerm(e.target.value)}
+            style={{ flex: 1 }}
+          />
+          <select 
+            className="form-control" 
+            value={statusFilter} 
+            onChange={e => setStatusFilter(e.target.value)}
+            style={{ width: '150px' }}
+          >
+            <option value="ALL">All Statuses</option>
+            <option value="OPEN">Open Only</option>
+            <option value="CLOSED">Closed Only</option>
+          </select>
+        </div>
+
         {visibleTickets.length === 0 ? (
           <p style={{ color: 'var(--text-secondary)', textAlign: 'center', padding: '2rem 0' }}>No tickets available for this role.</p>
         ) : (

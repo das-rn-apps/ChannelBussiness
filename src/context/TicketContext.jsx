@@ -60,22 +60,32 @@ export const TicketProvider = ({ children }) => {
   });
   const [currentRole, setCurrentRole] = useState(ROLES.CUSTOMER);
   const [selectedTicket, setSelectedTicket] = useState(null);
+  const [toastMessage, setToastMessage] = useState(null);
 
   useEffect(() => {
     localStorage.setItem('tickets', JSON.stringify(tickets));
   }, [tickets]);
 
+  const showToast = (message, type = 'success') => {
+    setToastMessage({ message, type });
+    setTimeout(() => setToastMessage(null), 3000);
+  };
+
   const addTicket = (ticketData) => {
+    const newId = `TKT-${new Date().getFullYear()}${(tickets.length + 1).toString().padStart(4, '0')}`;
     const newTicket = {
-      id: `FEN-${new Date().getFullYear()}${String(new Date().getMonth()+1).padStart(2, '0')}-${String(Math.floor(Math.random() * 10000)).padStart(4, '0')}`,
+      ...ticketData,
+      id: newId,
       status: STAGES.RAISED,
-      ...ticketData
+      createdAt: new Date().toISOString()
     };
     setTickets([newTicket, ...tickets]);
+    showToast('Ticket raised successfully!');
   };
 
   const updateTicket = (id, updates) => {
     setTickets(tickets.map(t => t.id === id ? { ...t, ...updates } : t));
+    showToast('Ticket updated successfully!');
     if (selectedTicket && selectedTicket.id === id) {
       setSelectedTicket({ ...selectedTicket, ...updates });
     }
@@ -89,7 +99,9 @@ export const TicketProvider = ({ children }) => {
       selectedTicket,
       setSelectedTicket,
       addTicket,
-      updateTicket
+      updateTicket,
+      toastMessage,
+      showToast
     }}>
       {children}
     </TicketContext.Provider>
